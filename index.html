@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Controle de Estoque</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 30px; }
+        form { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        input { padding: 8px; }
+        button { padding: 8px 15px; cursor: pointer; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ccc; padding: 10px; text-align: left; }
+        th { background-color: #f4f4f4; }
+        .btn-del { background-color: #e74c3c; color: white; border: none; padding: 5px 10px; }
+    </style>
+</head>
+<body>
+
+    <h2>Novo Registro de Estoque</h2>
+    <form id="formEstoque">
+        <input type="date" id="data" required>
+        <input type="text" id="produto" placeholder="Nome do Produto" required>
+        <input type="number" step="0.01" id="valor" placeholder="Valor (R$)" required>
+        <input type="number" id="entrada" placeholder="Entrada" value="0">
+        <input type="number" id="saida" placeholder="Saída" value="0">
+        <input type="number" id="estoque_atual" placeholder="Estoque Atual" required>
+        <button type="submit">Cadastrar</button>
+    </form>
+
+    <h2>Itens em Estoque</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Data</th>
+                <th>Produto</th>
+                <th>Valor</th>
+                <th>Entrada</th>
+                <th>Saída</th>
+                <th>Estoque Atual</th>
+                <th>Ação</th>
+            </tr>
+        </thead>
+        <tbody id="tabelaEstoque"></tbody>
+    </table>
+
+    <script>
+        const API_URL = 'http://127.0.0.1:5000/estoque';
+
+        // Carregar dados na tabela (CONSULTAR)
+        async function carregarEstoque() {
+            const resposta = await fetch(API_URL);
+            const dados = await resposta.json();
+            const tbody = document.getElementById('tabelaEstoque');
+            tbody.innerHTML = '';
+
+            dados.forEach(item => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${item.ID}</td>
+                        <td>${item.DATA}</td>
+                        <td>${item.PRODUTO}</td>
+                        <td>R$ ${item.VALOR}</td>
+                        <td>${item.ENTRADA}</td>
+                        <td>${item.SAIDA}</td>
+                        <td>${item.ESTOQUE_ATUAL}</td>
+                        <td><button class="btn-del" onclick="deletarItem(${item.ID})">Excluir</button></td>
+                    </tr>
+                `;
+            });
+        }
+
+        // Adicionar novo registro (INCLUIR)
+        document.getElementById('formEstoque').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const payload = {
+                DATA: document.getElementById('data').value,
+                PRODUTO: document.getElementById('produto').value,
+                VALOR: parseFloat(document.getElementById('valor').value),
+                ENTRADA: parseInt(document.getElementById('entrada').value),
+                SAIDA: parseInt(document.getElementById('saida').value),
+                ESTOQUE_ATUAL: parseInt(document.getElementById('estoque_atual').value)
+            };
+
+            await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            e.target.reset();
+            carregarEstoque();
+        });
+
+        // Deletar registro (DELETAR)
+        async function deletarItem(id) {
+            if (confirm(`Deseja remover o item ID ${id}?`)) {
+                await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+                carregarEstoque();
+            }
+        }
+
+        carregarEstoque();
+    </script>
+</body>
+</html>
